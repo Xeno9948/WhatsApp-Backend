@@ -5,18 +5,9 @@ import { PrismaService } from './common/database/prisma.service';
 @ApiTags('Health')
 @Controller()
 export class HealthController {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
-  @Get()
-  @ApiOperation({ summary: 'Root endpoint' })
-  getRoot() {
-    return {
-      service: 'WhatsApp Review Bot API',
-      version: '1.0.0',
-      status: 'running',
-      documentation: '/api-docs',
-    };
-  }
+
 
   @Get('health')
   @ApiOperation({ summary: 'Health check endpoint' })
@@ -24,7 +15,7 @@ export class HealthController {
     try {
       // Check database connection
       await this.prisma.$queryRaw`SELECT 1`;
-      
+
       return {
         status: 'healthy',
         timestamp: new Date().toISOString(),
