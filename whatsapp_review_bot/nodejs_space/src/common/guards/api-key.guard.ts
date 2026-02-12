@@ -16,7 +16,7 @@ export class ApiKeyGuard implements CanActivate {
   constructor(
     private prisma: PrismaService,
     private crypto: CryptoService,
-  ) {}
+  ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
@@ -27,16 +27,25 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException('API key is required');
     }
 
-    // For demo/testing: accept a master API key
-    const masterKey = process.env.MASTER_API_KEY || 'dev-master-key-12345';
-    if (apiKey === masterKey) {
+    // For demo/testing: accept a master API key (optional, keep for dev convenience)
+    const masterKey = process.env.MASTER_API_KEY;
+    if (masterKey && apiKey === masterKey) {
       this.logger.log('Master API key validated');
-      // Attach a default client for master key (optional)
       return true;
     }
 
-    // Validate against database (for production client-specific keys)
-    // This would require a separate API keys table - simplified for now
+    // Validate against database
+    const client = await this.prisma.client.findUnique({
+      where: { apiKey },
+    });
+
+    if (client) {
+      // Attach client to request for use in controllers
+      // @ts-ignore
+      request.client = client;
+      return true;
+    }
+
     this.logger.warn(`Invalid API key: ${apiKey.substring(0, 8)}...`);
     throw new UnauthorizedException('Invalid API key');
   }

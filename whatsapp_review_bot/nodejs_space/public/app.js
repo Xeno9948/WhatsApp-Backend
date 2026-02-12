@@ -100,6 +100,15 @@ function renderClientDetails(details, stats) {
     document.getElementById('stat-response-rate').textContent = `${stats.stats.responseRate.toFixed(1)}%`;
     document.getElementById('stat-avg-rating').textContent = stats.stats.averageRating.toFixed(1);
 
+    // API Key
+    const apiKeyEl = document.getElementById('client-api-key');
+    if (details.apiKey) {
+        apiKeyEl.textContent = details.apiKey;
+        apiKeyEl.classList.remove('blurred');
+    } else {
+        apiKeyEl.textContent = 'No API Key generated (Old Client)';
+    }
+
     // Form settings
     const s = details.settings || {};
     document.getElementById('companyDisplayName').value = s.companyDisplayName || '';
@@ -239,5 +248,20 @@ document.getElementById('newClientName').addEventListener('input', (e) => {
         .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
 
     document.getElementById('newClientSlug').value = slug;
+});
+
+// Copy API Key
+document.getElementById('copy-api-key').addEventListener('click', () => {
+    const apiKey = document.getElementById('client-api-key').textContent;
+    if (!apiKey || apiKey.includes('No API Key') || apiKey === 'Loading...') return;
+
+    navigator.clipboard.writeText(apiKey).then(() => {
+        const btn = document.getElementById('copy-api-key');
+        const originalHtml = btn.innerHTML;
+
+        // Show checkmark
+        btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#25d366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        setTimeout(() => btn.innerHTML = originalHtml, 2000);
+    });
 });
 

@@ -61,17 +61,28 @@ export class WhatsAppService {
         return await this.sendViaTwilio(phoneNumber, message);
       }
 
-      // Otherwise, use Meta Cloud API with client-specific config
-      const config = await this.prisma.clientWhatsappConfig.findUnique({
-        where: { clientId },
-      });
+      // 1. Check for Global Meta Cloud API Config (Env Vars)
+      const globalAccessToken = this.configService.get<string>('WHATSAPP_ACCESS_TOKEN');
+      const globalPhoneNumberId = this.configService.get<string>('WHATSAPP_PHONE_NUMBER_ID');
 
-      if (!config || !config.isActive) {
-        throw new Error(`WhatsApp not configured for client ${clientId}`);
+      let accessToken = globalAccessToken;
+      let phoneNumberId = globalPhoneNumberId;
+
+      // 2. Fallback to Client-Specific Config if Global is missing
+      if (!accessToken || !phoneNumberId) {
+        const config = await this.prisma.clientWhatsappConfig.findUnique({
+          where: { clientId },
+        });
+
+        if (!config || !config.isActive) {
+          throw new Error(`WhatsApp not configured for client ${clientId} and no global config found`);
+        }
+
+        accessToken = this.crypto.decrypt(config.accessTokenEncrypted);
+        phoneNumberId = config.phoneNumberId;
       }
 
-      const accessToken = this.crypto.decrypt(config.accessTokenEncrypted);
-      const url = `https://graph.facebook.com/${this.apiVersion}/${config.phoneNumberId}/messages`;
+      const url = `https://graph.facebook.com/${this.apiVersion}/${phoneNumberId}/messages`;
 
       const response = await axios.post(
         url,
@@ -118,7 +129,7 @@ export class WhatsAppService {
     if (message.type === 'text' && message.text) {
       // Plain text message (for responses after initial contact)
       this.logger.log(`Sending WhatsApp text via Twilio from ${from} to ${to}`);
-      
+
       twilioMessage = await this.twilioClient.messages.create({
         from,
         to,
@@ -127,7 +138,7 @@ export class WhatsAppService {
     } else if (message.type === 'template' && message.template) {
       // Template message (for initial contact)
       this.logger.log(`Sending WhatsApp template via Twilio from ${from} to ${to}`);
-      
+
       // Extract template variables from components
       const variables: Record<string, string> = {};
       if (message.template.components) {

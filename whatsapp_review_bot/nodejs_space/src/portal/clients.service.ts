@@ -46,9 +46,12 @@ export class ClientsService {
       }
 
       // Prepare client data
+      const apiKey = `sk_live_${this.crypto.encrypt(Date.now().toString()).toString('hex').substring(0, 24)}`;
+
       const clientData: any = {
         name: dto.name,
         slug: dto.slug,
+        apiKey: apiKey,
         status: 'active',
         settings: {
           create: {
@@ -100,6 +103,7 @@ export class ClientsService {
         clientId: client.id,
         name: client.name,
         slug: client.slug,
+        apiKey: client.apiKey,
         status: client.status,
       };
     } catch (error) {
@@ -114,6 +118,7 @@ export class ClientsService {
         id: true,
         name: true,
         slug: true,
+        apiKey: true,
         status: true,
       },
     });
