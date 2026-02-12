@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.npm/
+.yarn/
+
+# Build
+dist/
+build/
+*.tsbuildinfo
+
+# Env
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Prisma
+/prisma/*.db
+/prisma/*.db-journal

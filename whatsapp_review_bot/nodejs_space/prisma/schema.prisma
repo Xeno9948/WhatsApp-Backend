@@ -1,0 +1,348 @@
+// Prisma Schema for WhatsApp Review Bot
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// CORE TABLES
+// ============================================
+
+// Clients (businesses using the review bot)
+model Client {
+  id                      String                    @id @default(uuid()) @db.Uuid
+  name                    String                    @db.VarChar(255)
+  slug                    String                    @unique @db.VarChar(100)
+  status                  String                    @default("active") @db.VarChar(20)
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  // Relations
+  kiyohCredentials        ClientKiyohCredential[]
+  whatsappConfig          ClientWhatsappConfig?
+  settings                ClientSettings?
+  customers               Customer[]
+  reviewInvites           ReviewInvite[]
+  conversationStates      ConversationState[]
+  messageLogs             MessageLog[]
+  questionnaireCache      QuestionnaireCache[]
+  reviewSubmissions       ReviewSubmission[]
+  pluginIntegrations      PluginIntegration[]
+
+  @@map("clients")
+}
+
+// Client Kiyoh credentials (encrypted)
+model ClientKiyohCredential {
+  id                    String   @id @default(uuid()) @db.Uuid
+  clientId              String   @map("client_id") @db.Uuid
+  platform              String   @db.VarChar(20) // 'kiyoh' or 'klantenvertellen'
+  locationId            String   @map("location_id") @db.VarChar(50)
+  apiTokenEncrypted     Bytes    @map("api_token_encrypted")
+  tenantId              Int      @map("tenant_id") // 98 (Kiyoh) or 99 (Klantenvertellen)
+  isActive              Boolean  @default(true) @map("is_active")
+  lastVerified          DateTime? @map("last_verified") @db.Timestamptz(6)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  
+  // Relations
+  client                Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, locationId])
+  @@map("client_kiyoh_credentials")
+}
+
+// WhatsApp Business configuration per client
+model ClientWhatsappConfig {
+  id                    String   @id @default(uuid()) @db.Uuid
+  clientId              String   @unique @map("client_id") @db.Uuid
+  wabaId                String   @map("waba_id") @db.VarChar(50) // WhatsApp Business Account ID
+  phoneNumberId         String   @map("phone_number_id") @db.VarChar(50)
+  accessTokenEncrypted  Bytes    @map("access_token_encrypted")
+  businessPhone         String   @map("business_phone") @db.VarChar(20)
+  isActive              Boolean  @default(true) @map("is_active")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  
+  // Relations
+  client                Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("client_whatsapp_config")
+}
+
+// Client settings and branding
+model ClientSettings {
+  id                    String   @id @default(uuid()) @db.Uuid
+  clientId              String   @unique @map("client_id") @db.Uuid
+  
+  // Branding
+  companyDisplayName    String?  @map("company_display_name") @db.VarChar(255)
+  logoUrl               String?  @map("logo_url") @db.VarChar(500)
+  
+  // Message templates
+  greetingTemplate      String?  @map("greeting_template") @db.Text
+  confirmationTemplate  String?  @map("confirmation_template") @db.Text
+  successTemplate       String?  @map("success_template") @db.Text
+  fallbackTemplate      String?  @map("fallback_template") @db.Text
+  
+  // Behavior settings
+  defaultLanguage       String   @default("en") @map("default_language") @db.VarChar(5)
+  reviewDelayDays       Int      @default(3) @map("review_delay_days")
+  followUpAfterHours    Int      @default(24) @map("follow_up_after_hours")
+  maxFollowUps          Int      @default(2) @map("max_follow_ups")
+  autoSubmit            Boolean  @default(false) @map("auto_submit")
+  
+  // Feature flags
+  useAiExtraction       Boolean  @default(true) @map("use_ai_extraction")
+  sendConfirmation      Boolean  @default(true) @map("send_confirmation")
+  enableFallbackLink    Boolean  @default(true) @map("enable_fallback_link")
+  
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  // Relations
+  client                Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("client_settings")
+}
+
+// ============================================
+// CUSTOMER & CONVERSATION TABLES
+// ============================================
+
+// Customers (one per phone number per client)
+model Customer {
+  id                    String              @id @default(uuid()) @db.Uuid
+  clientId              String              @map("client_id") @db.Uuid
+  phoneNumber           String              @map("phone_number") @db.VarChar(20) // E.164 format
+  phoneHash             String              @map("phone_hash") @db.VarChar(64) // SHA-256
+  name                  String?             @db.VarChar(255)
+  email                 String?             @db.VarChar(255)
+  city                  String?             @db.VarChar(100)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  // Relations
+  client                Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  reviewInvites         ReviewInvite[]
+  conversationStates    ConversationState[]
+  messageLogs           MessageLog[]
+  reviewSubmissions     ReviewSubmission[]
+
+  @@unique([clientId, phoneHash])
+  @@index([phoneHash])
+  @@map("customers")
+}
+
+// Review invites (one per customer per order)
+model ReviewInvite {
+  id                    String              @id @default(uuid()) @db.Uuid
+  clientId              String              @map("client_id") @db.Uuid
+  customerId            String              @map("customer_id") @db.Uuid
+  
+  // Order context
+  orderReference        String?             @map("order_reference") @db.VarChar(100)
+  productCodes          Json?               @map("product_codes") // Array of product codes
+  
+  // Scheduling
+  scheduledFor          DateTime            @map("scheduled_for") @db.Timestamptz(6)
+  sentAt                DateTime?           @map("sent_at") @db.Timestamptz(6)
+  
+  // Status tracking
+  status                String              @default("pending") @db.VarChar(30)
+  // pending, sent, responded, completed, failed, expired
+  
+  // WhatsApp message tracking
+  waMessageId           String?             @map("wa_message_id") @db.VarChar(100)
+  
+  // Kiyoh context
+  kiyohLocationId       String              @map("kiyoh_location_id") @db.VarChar(50)
+  language              String              @default("en") @db.VarChar(5)
+  
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  // Relations
+  client                Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  customer              Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  conversationState     ConversationState?
+  messageLogs           MessageLog[]
+  reviewSubmission      ReviewSubmission?
+
+  @@index([status, scheduledFor])
+  @@index([waMessageId])
+  @@map("review_invites")
+}
+
+// Conversation state machine
+model ConversationState {
+  id                    String    @id @default(uuid()) @db.Uuid
+  inviteId              String    @unique @map("invite_id") @db.Uuid
+  customerId            String    @map("customer_id") @db.Uuid
+  clientId              String    @map("client_id") @db.Uuid
+  
+  // State tracking
+  currentState          String    @default("idle") @map("current_state") @db.VarChar(30)
+  // idle, greeting_sent, awaiting_review, processing, confirmation_sent,
+  // awaiting_confirmation, submitting, completed, failed, expired
+  
+  // Extracted data (accumulated during conversation)
+  extractedRating       Int?      @map("extracted_rating")
+  extractedText         String?   @map("extracted_text") @db.Text
+  extractedOneLiner     String?   @map("extracted_one_liner") @db.VarChar(255)
+  extractedRecommend    Boolean?  @map("extracted_recommend")
+  extractionConfidence  Decimal?  @map("extraction_confidence") @db.Decimal(3, 2)
+  
+  // Follow-up tracking
+  followUpCount         Int       @default(0) @map("follow_up_count")
+  lastFollowUpAt        DateTime? @map("last_follow_up_at") @db.Timestamptz(6)
+  
+  // Conversation metadata
+  messagesReceived      Int       @default(0) @map("messages_received")
+  lastMessageAt         DateTime? @map("last_message_at") @db.Timestamptz(6)
+  
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  // Relations
+  invite                ReviewInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  customer              Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  client                Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, currentState])
+  @@map("conversation_states")
+}
+
+// Message log (for debugging and audit)
+model MessageLog {
+  id                    String    @id @default(uuid()) @db.Uuid
+  inviteId              String?   @map("invite_id") @db.Uuid
+  customerId            String?   @map("customer_id") @db.Uuid
+  clientId              String?   @map("client_id") @db.Uuid
+  
+  direction             String    @db.VarChar(10) // 'inbound' or 'outbound'
+  waMessageId           String?   @map("wa_message_id") @db.VarChar(100)
+  messageType           String?   @map("message_type") @db.VarChar(20) // 'text', 'template', 'interactive'
+  content               String?   @db.Text
+  templateName          String?   @map("template_name") @db.VarChar(100)
+  
+  // For inbound: AI processing results
+  aiExtraction          Json?     @map("ai_extraction")
+  
+  // Status
+  status                String?   @db.VarChar(20) // 'sent', 'delivered', 'read', 'failed'
+  errorMessage          String?   @map("error_message") @db.Text
+  
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  
+  // Relations
+  invite                ReviewInvite? @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  customer              Customer?     @relation(fields: [customerId], references: [id])
+  client                Client?       @relation(fields: [clientId], references: [id])
+
+  @@index([inviteId, createdAt])
+  @@map("message_logs")
+}
+
+// ============================================
+// REVIEW SUBMISSION TABLES
+// ============================================
+
+// Cached questionnaire structures
+model QuestionnaireCache {
+  id                    String    @id @default(uuid()) @db.Uuid
+  clientId              String    @map("client_id") @db.Uuid
+  locationId            String    @map("location_id") @db.VarChar(50)
+  locale                String    @db.VarChar(5)
+  
+  questionnaire         Json      // Full questionnaire structure
+  questionsMap          Json      @map("questions_map") // question_group -> questionId mapping
+  
+  fetchedAt             DateTime  @default(now()) @map("fetched_at") @db.Timestamptz(6)
+  expiresAt             DateTime  @default(dbgenerated("NOW() + INTERVAL '24 hours'")) @map("expires_at") @db.Timestamptz(6)
+  
+  // Relations
+  client                Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, locationId, locale])
+  @@map("questionnaire_cache")
+}
+
+// Review submissions
+model ReviewSubmission {
+  id                    String    @id @default(uuid()) @db.Uuid
+  inviteId              String    @unique @map("invite_id") @db.Uuid
+  clientId              String    @map("client_id") @db.Uuid
+  customerId            String?   @map("customer_id") @db.Uuid
+  
+  // Submission data
+  rating                Int
+  reviewText            String    @map("review_text") @db.Text
+  oneLiner              String?   @map("one_liner") @db.VarChar(255)
+  recommendation        Boolean?
+  
+  // Customer info sent to Kiyoh
+  customerName          String    @map("customer_name") @db.VarChar(255)
+  customerCity          String?   @map("customer_city") @db.VarChar(100)
+  customerEmail         String?   @map("customer_email") @db.VarChar(255)
+  
+  // API interaction
+  kiyohLocationId       String    @map("kiyoh_location_id") @db.VarChar(50)
+  requestPayload        Json?     @map("request_payload")
+  responsePayload       Json?     @map("response_payload")
+  
+  // Status
+  status                String    @default("pending") @db.VarChar(20)
+  // pending, submitted, confirmed, failed, fallback_sent
+  submittedAt           DateTime? @map("submitted_at") @db.Timestamptz(6)
+  errorMessage          String?   @map("error_message") @db.Text
+  retryCount            Int       @default(0) @map("retry_count")
+  
+  // Fallback tracking
+  fallbackLinkSent      Boolean   @default(false) @map("fallback_link_sent")
+  fallbackLink          String?   @map("fallback_link") @db.VarChar(500)
+  
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  // Relations
+  invite                ReviewInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  client                Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  customer              Customer?    @relation(fields: [customerId], references: [id])
+
+  @@index([status])
+  @@map("review_submissions")
+}
+
+// ============================================
+// INTEGRATION TABLES
+// ============================================
+
+// Plugin partner webhooks
+model PluginIntegration {
+  id                    String    @id @default(uuid()) @db.Uuid
+  clientId              String    @map("client_id") @db.Uuid
+  platform              String    @db.VarChar(30) // 'shopify', 'woocommerce', 'magento'
+  
+  // Webhook configuration
+  webhookUrl            String?   @map("webhook_url") @db.VarChar(500)
+  webhookSecret         String?   @map("webhook_secret") @db.VarChar(255)
+  
+  // Platform credentials (encrypted)
+  credentialsEncrypted  Bytes?    @map("credentials_encrypted")
+  
+  // Settings
+  triggerEvent          String    @default("order_fulfilled") @map("trigger_event") @db.VarChar(50)
+  isActive              Boolean   @default(true) @map("is_active")
+  
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  // Relations
+  client                Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, platform])
+  @@map("plugin_integrations")
+}

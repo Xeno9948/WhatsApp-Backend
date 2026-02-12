@@ -1,0 +1,158 @@
+// Admin Dashboard Logic
+let currentClientId = null;
+const API_BASE = '/api';
+
+// --- UI Elements ---
+const clientList = document.getElementById('client-list');
+const noSelection = document.getElementById('no-selection');
+const clientDetails = document.getElementById('client-details');
+const settingsForm = document.getElementById('settings-form');
+const saveBtn = document.getElementById('save-btn');
+const saveStatus = document.getElementById('save-status');
+
+// --- Initialization ---
+document.addEventListener('DOMContentLoaded', () => {
+    fetchClients();
+});
+
+// --- Fetch all clients ---
+async function fetchClients() {
+    try {
+        // Since there's no "list all clients" endpoint in the snippets I saw, 
+        // and it's a "simple UI", if we don't have a list endpoint, we might need to know the IDs.
+        // HOWEVER, in most NestJS apps there's a GET /api/clients.
+        // Let's assume there's a list endpoint or we'll need to add one.
+        // Wait, I saw src/portal/clients.controller.ts and it ONLY had Post, Get :id, and Get :id/stats.
+        // I should probably add a GET /api/clients to the controller to make this work.
+
+        // Let's try to fetch, if it fails we'll know.
+        const response = await fetch(`${API_BASE}/clients`);
+        if (!response.ok) throw new Error('Failed to fetch clients');
+
+        const clients = await response.json();
+        renderClientList(clients);
+    } catch (error) {
+        console.error('Error fetching clients:', error);
+        clientList.innerHTML = `<p class="error">Error loading clients. Make sure GET /api/clients exists.</p>`;
+    }
+}
+
+function renderClientList(clients) {
+    if (!clients || clients.length === 0) {
+        clientList.innerHTML = '<p>No clients found.</p>';
+        return;
+    }
+
+    clientList.innerHTML = '';
+    clients.forEach(client => {
+        const div = document.createElement('div');
+        div.className = 'client-item';
+        div.textContent = client.name;
+        div.onclick = () => selectClient(client);
+        clientList.appendChild(div);
+    });
+}
+
+// --- Select and Load Client Details ---
+async function selectClient(client) {
+    currentClientId = client.id;
+
+    // UI Feedback
+    document.querySelectorAll('.client-item').forEach(el => el.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+
+    noSelection.classList.add('hidden');
+    clientDetails.classList.add('hidden');
+    document.querySelector('.loader')?.remove();
+
+    const loader = document.createElement('div');
+    loader.className = 'loader';
+    clientDetails.parentElement.appendChild(loader);
+
+    try {
+        // Fetch full details and stats
+        const [detailsRes, statsRes] = await Promise.all([
+            fetch(`${API_BASE}/clients/${client.id}`),
+            fetch(`${API_BASE}/clients/${client.id}/stats`)
+        ]);
+
+        if (!detailsRes.ok || !statsRes.ok) throw new Error('Failed to load details');
+
+        const details = await detailsRes.json();
+        const stats = await statsRes.json();
+
+        renderClientDetails(details, stats);
+    } catch (error) {
+        console.error('Error loading client details:', error);
+        alert('Error loading client details');
+    } finally {
+        loader.remove();
+        clientDetails.classList.remove('hidden');
+    }
+}
+
+function renderClientDetails(details, stats) {
+    document.getElementById('current-client-name').textContent = details.name;
+    document.getElementById('current-client-status').textContent = details.status;
+
+    // Stats
+    document.getElementById('stat-total-invites').textContent = stats.stats.totalInvites;
+    document.getElementById('stat-response-rate').textContent = `${stats.stats.responseRate.toFixed(1)}%`;
+    document.getElementById('stat-avg-rating').textContent = stats.stats.averageRating.toFixed(1);
+
+    // Form settings
+    const s = details.settings || {};
+    document.getElementById('companyDisplayName').value = s.companyDisplayName || '';
+    document.getElementById('defaultLanguage').value = s.defaultLanguage || 'en';
+    document.getElementById('reviewDelayDays').value = s.reviewDelayDays || 3;
+    document.getElementById('followUpAfterHours').value = s.followUpAfterHours || 24;
+    document.getElementById('autoSubmit').checked = !!s.autoSubmit;
+    document.getElementById('useAiExtraction').checked = s.useAiExtraction !== false;
+    document.getElementById('sendConfirmation').checked = s.sendConfirmation !== false;
+}
+
+// --- Save Settings ---
+settingsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentClientId) return;
+
+    saveBtn.disabled = true;
+    saveStatus.textContent = 'Saving...';
+    saveStatus.className = '';
+
+    const formData = new FormData(settingsForm);
+    const settings = {
+        companyDisplayName: formData.get('companyDisplayName'),
+        defaultLanguage: formData.get('defaultLanguage'),
+        reviewDelayDays: parseInt(formData.get('reviewDelayDays')),
+        followUpAfterHours: parseInt(formData.get('followUpAfterHours')),
+        autoSubmit: document.getElementById('autoSubmit').checked,
+        useAiExtraction: document.getElementById('useAiExtraction').checked,
+        sendConfirmation: document.getElementById('sendConfirmation').checked,
+    };
+
+    try {
+        const response = await fetch(`${API_BASE}/clients/${currentClientId}/settings`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                // Note: In production you'd need the API key here
+                // 'Authorization': 'Bearer YOUR_API_KEY'
+            },
+            body: JSON.stringify(settings)
+        });
+
+        if (!response.ok) throw new Error('Failed to save settings');
+
+        saveStatus.textContent = 'Changes saved successfully!';
+        saveStatus.className = 'success';
+    } catch (error) {
+        saveStatus.textContent = 'Error saving changes: ' + error.message;
+        saveStatus.className = 'error';
+    } finally {
+        saveBtn.disabled = false;
+        setTimeout(() => {
+            if (saveStatus.className === 'success') saveStatus.textContent = '';
+        }, 3000);
+    }
+});

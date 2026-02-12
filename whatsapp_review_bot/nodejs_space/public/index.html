@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Review Bot | Admin Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2C6.48 2 2 6.48 2 12C2 13.85 2.5 15.58 3.39 17.07L2 22L7.07 20.61C8.52 21.48 10.2 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM17.11 16.51C16.88 17.16 15.94 17.71 15.27 17.85C14.81 17.94 14.19 18.01 12.16 17.17C10.03 16.3 8.32 14.41 7.18 12.12C6.88 11.5 6 10.3 6 9.07C6 7.84 6.64 7.24 6.9 6.98C7.16 6.72 7.55 6.59 7.94 6.59C8.07 6.59 8.19 6.6 8.3 6.6C8.61 6.61 8.76 6.63 8.97 7.12C9.23 7.74 9.87 9.29 9.94 9.44C10.01 9.59 10.09 9.79 9.99 9.99C9.89 10.19 9.81 10.28 9.66 10.45C9.51 10.62 9.35 10.82 9.21 10.99C9.06 11.16 8.9 11.34 9.07 11.64C9.24 11.94 9.82 12.89 10.67 13.65C11.77 14.63 12.67 14.94 12.97 15.07C13.27 15.2 13.45 15.13 13.63 14.93C13.81 14.73 14.41 14.03 14.63 13.73C14.85 13.43 15.06 13.48 15.36 13.59C15.66 13.7 17.26 14.49 17.59 14.65C17.92 14.81 18.14 14.89 18.22 15.03C18.3 15.17 18.3 15.86 18.07 16.51V16.51Z" fill="currentColor"/>
+                </svg>
+                <span>WhatsApp Bot Admin</span>
+            </div>
+            <div id="connection-status" class="status-indicator">
+                <span class="dot"></span> Connected
+            </div>
+        </header>
+
+        <main>
+            <section id="sidebar">
+                <div class="sidebar-content">
+                    <h3>Clients</h3>
+                    <div id="client-list" class="client-list">
+                        <!-- Clients will be loaded here -->
+                        <div class="loader"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="content">
+                <div id="no-selection" class="empty-state">
+                    <img src="https://cdn-icons-png.flaticon.com/512/733/733585.png" alt="Select Client" width="64">
+                    <h2>Select a client to adjust parameters</h2>
+                    <p>Manage review bot settings, AI extraction, and templates.</p>
+                </div>
+
+                <div id="client-details" class="details-container hidden">
+                    <div class="detail-header">
+                        <h2 id="current-client-name">Client Name</h2>
+                        <div class="badge" id="current-client-status">Active</div>
+                    </div>
+
+                    <div id="client-stats" class="stats-grid">
+                        <div class="stat-card">
+                            <label>Total Invites</label>
+                            <span id="stat-total-invites">0</span>
+                        </div>
+                        <div class="stat-card">
+                            <label>Response Rate</label>
+                            <span id="stat-response-rate">0%</span>
+                        </div>
+                        <div class="stat-card">
+                            <label>Avg Rating</label>
+                            <span id="stat-avg-rating">0.0</span>
+                        </div>
+                    </div>
+
+                    <form id="settings-form">
+                        <div class="form-section">
+                            <h3>General Settings</h3>
+                            <div class="form-group">
+                                <label for="companyDisplayName">Company Display Name</label>
+                                <input type="text" id="companyDisplayName" name="companyDisplayName">
+                            </div>
+                            <div class="form-group">
+                                <label for="defaultLanguage">Default Language</label>
+                                <select id="defaultLanguage" name="defaultLanguage">
+                                    <option value="en">English</option>
+                                    <option value="nl">Dutch</option>
+                                    <option value="de">German</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3>Review Logic</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="reviewDelayDays">Review Delay (Days)</label>
+                                    <input type="number" id="reviewDelayDays" name="reviewDelayDays" min="0" max="30">
+                                </div>
+                                <div class="form-group">
+                                    <label for="followUpAfterHours">Follow-up (Hours)</label>
+                                    <input type="number" id="followUpAfterHours" name="followUpAfterHours" min="0">
+                                </div>
+                            </div>
+                            <div class="form-group checkbox">
+                                <input type="checkbox" id="autoSubmit" name="autoSubmit">
+                                <label for="autoSubmit">Auto-submit to Kiyoh</label>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3>Feature Flags</h3>
+                            <div class="form-group checkbox">
+                                <input type="checkbox" id="useAiExtraction" name="useAiExtraction">
+                                <label for="useAiExtraction">Enable AI Extraction</label>
+                            </div>
+                            <div class="form-group checkbox">
+                                <input type="checkbox" id="sendConfirmation" name="sendConfirmation">
+                                <label for="sendConfirmation">Send Confirmation Message</label>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" id="save-btn" class="primary-btn">Save Changes</button>
+                            <span id="save-status"></span>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
