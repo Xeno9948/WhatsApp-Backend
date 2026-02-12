@@ -5,7 +5,7 @@ import { CryptoService } from '../common/crypto/crypto.service';
 export interface CreateClientDto {
   name: string;
   slug: string;
-  kiyohCredentials: {
+  kiyohCredentials?: {
     platform: 'kiyoh' | 'klantenvertellen';
     locationId: string;
     apiToken: string;
@@ -45,29 +45,36 @@ export class ClientsService {
         throw new ConflictException(`Client with slug '${dto.slug}' already exists`);
       }
 
-      // Create client with credentials
-      const client = await this.prisma.client.create({
-        data: {
-          name: dto.name,
-          slug: dto.slug,
-          status: 'active',
-          kiyohCredentials: {
-            create: {
-              platform: dto.kiyohCredentials.platform,
-              locationId: dto.kiyohCredentials.locationId,
-              apiTokenEncrypted: this.crypto.encrypt(dto.kiyohCredentials.apiToken),
-              tenantId: dto.kiyohCredentials.tenantId,
-            },
-          },
-          settings: {
-            create: {
-              companyDisplayName: dto.settings?.companyDisplayName || dto.name,
-              defaultLanguage: dto.settings?.defaultLanguage || 'en',
-              reviewDelayDays: dto.settings?.reviewDelayDays ?? 3,
-              autoSubmit: dto.settings?.autoSubmit ?? false,
-            },
+      // Prepare client data
+      const clientData: any = {
+        name: dto.name,
+        slug: dto.slug,
+        status: 'active',
+        settings: {
+          create: {
+            companyDisplayName: dto.settings?.companyDisplayName || dto.name,
+            defaultLanguage: dto.settings?.defaultLanguage || 'en',
+            reviewDelayDays: dto.settings?.reviewDelayDays ?? 3,
+            autoSubmit: dto.settings?.autoSubmit ?? false,
           },
         },
+      };
+
+      // Add credentials if provided
+      if (dto.kiyohCredentials) {
+        clientData.kiyohCredentials = {
+          create: {
+            platform: dto.kiyohCredentials.platform,
+            locationId: dto.kiyohCredentials.locationId,
+            apiTokenEncrypted: this.crypto.encrypt(dto.kiyohCredentials.apiToken),
+            tenantId: dto.kiyohCredentials.tenantId,
+          },
+        };
+      }
+
+      // Create client with credentials
+      const client = await this.prisma.client.create({
+        data: clientData,
         include: {
           kiyohCredentials: true,
           settings: true,
