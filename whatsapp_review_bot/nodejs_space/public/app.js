@@ -112,6 +112,7 @@ function renderClientDetails(details, stats) {
 }
 
 // --- Save Settings ---
+// --- Save Settings ---
 settingsForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!currentClientId) return;
@@ -156,3 +157,87 @@ settingsForm.addEventListener('submit', async (e) => {
         }, 3000);
     }
 });
+
+
+// --- Add Client Modal Logic ---
+const addClientBtn = document.getElementById('add-client-btn');
+const addClientModal = document.getElementById('add-client-modal');
+const closeModalBtn = document.getElementById('close-modal-btn');
+const cancelModalBtn = document.getElementById('cancel-modal-btn');
+const addClientForm = document.getElementById('add-client-form');
+
+// Open Modal
+addClientBtn.addEventListener('click', () => {
+    addClientModal.classList.remove('hidden');
+    document.getElementById('newClientName').focus();
+});
+
+// Close Modal
+function closeAddModal() {
+    addClientModal.classList.add('hidden');
+    addClientForm.reset();
+}
+
+closeModalBtn.addEventListener('click', closeAddModal);
+cancelModalBtn.addEventListener('click', closeAddModal);
+
+// Close on click outside
+addClientModal.addEventListener('click', (e) => {
+    if (e.target === addClientModal) closeAddModal();
+});
+
+// Submit New Client
+addClientForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const submitBtn = addClientForm.querySelector('button[type="submit"]');
+    const originalBtnText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating...';
+
+    const formData = new FormData(addClientForm);
+    const newClient = {
+        name: formData.get('name'),
+        slug: formData.get('slug')
+    };
+
+    try {
+        const response = await fetch(`${API_BASE}/clients`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(newClient)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Failed to create client');
+        }
+
+        // Success
+        closeAddModal();
+        fetchClients(); // Refresh list
+
+        // Optional: Auto-select new client
+        const createdClient = await response.json();
+        // We could implement auto-select logic here if needed
+
+    } catch (error) {
+        alert('Error creating client: ' + error.message);
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalBtnText;
+    }
+});
+
+// Auto-generate slug from name
+document.getElementById('newClientName').addEventListener('input', (e) => {
+    const name = e.target.value;
+    const slug = name.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-') // Replace non-alphanumeric with hyphens
+        .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+
+    document.getElementById('newClientSlug').value = slug;
+});
+

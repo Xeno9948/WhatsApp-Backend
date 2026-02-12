@@ -6,8 +6,8 @@ import { ApiKeyGuard } from '../common/guards/api-key.guard';
 
 @ApiTags('Portal API - Clients')
 @Controller('api/clients')
-@UseGuards(ApiKeyGuard)
-@ApiBearerAuth()
+// @UseGuards(ApiKeyGuard)
+// @ApiBearerAuth()
 export class ClientsController {
   constructor(private clientsService: ClientsService) { }
 

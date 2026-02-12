@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,12 +8,15 @@
     <link rel="stylesheet" href="styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
     <div class="app-container">
         <header>
             <div class="logo">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 2C6.48 2 2 6.48 2 12C2 13.85 2.5 15.58 3.39 17.07L2 22L7.07 20.61C8.52 21.48 10.2 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM17.11 16.51C16.88 17.16 15.94 17.71 15.27 17.85C14.81 17.94 14.19 18.01 12.16 17.17C10.03 16.3 8.32 14.41 7.18 12.12C6.88 11.5 6 10.3 6 9.07C6 7.84 6.64 7.24 6.9 6.98C7.16 6.72 7.55 6.59 7.94 6.59C8.07 6.59 8.19 6.6 8.3 6.6C8.61 6.61 8.76 6.63 8.97 7.12C9.23 7.74 9.87 9.29 9.94 9.44C10.01 9.59 10.09 9.79 9.99 9.99C9.89 10.19 9.81 10.28 9.66 10.45C9.51 10.62 9.35 10.82 9.21 10.99C9.06 11.16 8.9 11.34 9.07 11.64C9.24 11.94 9.82 12.89 10.67 13.65C11.77 14.63 12.67 14.94 12.97 15.07C13.27 15.2 13.45 15.13 13.63 14.93C13.81 14.73 14.41 14.03 14.63 13.73C14.85 13.43 15.06 13.48 15.36 13.59C15.66 13.7 17.26 14.49 17.59 14.65C17.92 14.81 18.14 14.89 18.22 15.03C18.3 15.17 18.3 15.86 18.07 16.51V16.51Z" fill="currentColor"/>
+                    <path
+                        d="M12 2C6.48 2 2 6.48 2 12C2 13.85 2.5 15.58 3.39 17.07L2 22L7.07 20.61C8.52 21.48 10.2 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM17.11 16.51C16.88 17.16 15.94 17.71 15.27 17.85C14.81 17.94 14.19 18.01 12.16 17.17C10.03 16.3 8.32 14.41 7.18 12.12C6.88 11.5 6 10.3 6 9.07C6 7.84 6.64 7.24 6.9 6.98C7.16 6.72 7.55 6.59 7.94 6.59C8.07 6.59 8.19 6.6 8.3 6.6C8.61 6.61 8.76 6.63 8.97 7.12C9.23 7.74 9.87 9.29 9.94 9.44C10.01 9.59 10.09 9.79 9.99 9.99C9.89 10.19 9.81 10.28 9.66 10.45C9.51 10.62 9.35 10.82 9.21 10.99C9.06 11.16 8.9 11.34 9.07 11.64C9.24 11.94 9.82 12.89 10.67 13.65C11.77 14.63 12.67 14.94 12.97 15.07C13.27 15.2 13.45 15.13 13.63 14.93C13.81 14.73 14.41 14.03 14.63 13.73C14.85 13.43 15.06 13.48 15.36 13.59C15.66 13.7 17.26 14.49 17.59 14.65C17.92 14.81 18.14 14.89 18.22 15.03C18.3 15.17 18.3 15.86 18.07 16.51V16.51Z"
+                        fill="currentColor" />
                 </svg>
                 <span>WhatsApp Bot Admin</span>
             </div>
@@ -24,7 +28,16 @@
         <main>
             <section id="sidebar">
                 <div class="sidebar-content">
-                    <h3>Clients</h3>
+                    <div class="sidebar-header">
+                        <h3>Clients</h3>
+                        <button id="add-client-btn" class="add-btn" title="Add New Client">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                        </button>
+                    </div>
                     <div id="client-list" class="client-list">
                         <!-- Clients will be loaded here -->
                         <div class="loader"></div>
@@ -115,7 +128,32 @@
                 </div>
             </section>
         </main>
+
+        <!-- New Client Modal -->
+        <div id="add-client-modal" class="modal-overlay hidden">
+            <div class="modal">
+                <div class="modal-header">
+                    <h2>Add New Client</h2>
+                    <button id="close-modal-btn" class="close-btn">&times;</button>
+                </div>
+                <form id="add-client-form">
+                    <div class="form-group">
+                        <label for="newClientName">Client Name *</label>
+                        <input type="text" id="newClientName" name="name" required placeholder="e.g. Acme Corp">
+                    </div>
+                    <div class="form-group">
+                        <label for="newClientSlug">Slug (Unique ID) *</label>
+                        <input type="text" id="newClientSlug" name="slug" required placeholder="e.g. acme-corp">
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" id="cancel-modal-btn" class="secondary-btn">Cancel</button>
+                        <button type="submit" class="primary-btn">Create Client</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
     <script src="app.js"></script>
 </body>
+
 </html>
