@@ -37,6 +37,17 @@ model Client {
   @@map("clients")
 }
 
+// Global configuration for the platform
+model GlobalConfig {
+  id                    String   @id @default(uuid()) @db.Uuid
+  key                   String   @unique @db.VarChar(100)
+  value                 String   @db.Text
+  description           String?  @db.Text
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("global_configs")
+}
+
 // Client Kiyoh credentials (encrypted)
 model ClientKiyohCredential {
   id                    String   @id @default(uuid()) @db.Uuid

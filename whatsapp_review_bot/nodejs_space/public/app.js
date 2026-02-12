@@ -265,3 +265,104 @@ document.getElementById('copy-api-key').addEventListener('click', () => {
     });
 });
 
+// Global Settings Modal
+const globalSettingsBtn = document.getElementById('global-settings-btn');
+const globalSettingsModal = document.getElementById('global-settings-modal');
+const closeGlobalModalBtn = document.getElementById('close-global-modal-btn');
+const cancelGlobalModalBtn = document.getElementById('cancel-global-modal-btn');
+const globalSettingsForm = document.getElementById('global-settings-form');
+
+const openGlobalModal = async () => {
+    globalSettingsModal.classList.remove('hidden');
+    // Load current config
+    try {
+        const response = await fetch(`${API_BASE}/global-config`);
+        if (response.ok) {
+            const config = await response.json();
+            Object.keys(config).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) el.value = config[key];
+            });
+        }
+    } catch (error) {
+        console.error('Error loading global config:', error);
+    }
+};
+
+const closeGlobalModal = () => globalSettingsModal.classList.add('hidden');
+
+if (globalSettingsBtn) globalSettingsBtn.addEventListener('click', openGlobalModal);
+if (closeGlobalModalBtn) closeGlobalModalBtn.addEventListener('click', closeGlobalModal);
+if (cancelGlobalModalBtn) cancelGlobalModalBtn.addEventListener('click', closeGlobalModal);
+
+if (globalSettingsForm) {
+    globalSettingsForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(globalSettingsForm);
+        const configs = {};
+        formData.forEach((value, key) => {
+            if (value) configs[key] = value;
+        });
+
+        try {
+            const response = await fetch(`${API_BASE}/global-config`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(configs)
+            });
+
+            if (response.ok) {
+                alert('Platform settings saved successfully!');
+                closeGlobalModal();
+            } else {
+                throw new Error('Failed to save settings');
+            }
+        } catch (error) {
+            alert('Error saving settings: ' + error.message);
+        }
+    });
+}
+
+// Send Test Invite
+const sendTestBtn = document.getElementById('send-test-btn');
+if (sendTestBtn) {
+    sendTestBtn.addEventListener('click', async () => {
+        const phone = document.getElementById('testPhone').value;
+        const name = document.getElementById('testName').value;
+        const statusEl = document.getElementById('test-status');
+
+        if (!phone) {
+            alert('Please enter a phone number');
+            return;
+        }
+
+        statusEl.textContent = 'Sending...';
+        statusEl.className = '';
+
+        try {
+            const response = await fetch(`${API_BASE}/api/invites/send`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${currentClient.apiKey}`
+                },
+                body: JSON.stringify({
+                    clientId: currentClient.id,
+                    customer: { phone, name: name || 'Test User' }
+                })
+            });
+
+            if (response.ok) {
+                statusEl.textContent = 'Success! Check WhatsApp.';
+                statusEl.className = 'success';
+            } else {
+                const err = await response.json();
+                throw new Error(err.message || 'Failed to send');
+            }
+        } catch (error) {
+            statusEl.textContent = 'Error: ' + error.message;
+            statusEl.className = 'error';
+        }
+    });
+}
+

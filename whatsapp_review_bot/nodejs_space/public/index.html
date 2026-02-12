@@ -23,6 +23,15 @@
             <div id="connection-status" class="status-indicator">
                 <span class="dot"></span> Connected
             </div>
+            <button id="global-settings-btn" class="icon-btn" title="Platform Settings" style="margin-left: 1rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path
+                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                    </path>
+                </svg>
+            </button>
         </header>
 
         <main>
@@ -86,6 +95,27 @@
                             </button>
                         </div>
                         <p class="help-text">Use this key in the <code>Authorization: Bearer YOUR_KEY</code> header.</p>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>Test System</h3>
+                        <p class="help-text" style="margin-bottom: 1rem;">Send a real WhatsApp message to test your
+                            configuration.</p>
+                        <div id="test-invite-form" class="form-row">
+                            <div class="form-group">
+                                <label for="testPhone">Phone Number (with code)</label>
+                                <input type="text" id="testPhone" placeholder="e.g. 31612345678">
+                            </div>
+                            <div class="form-group">
+                                <label for="testName">Customer Name</label>
+                                <input type="text" id="testName" placeholder="John Doe">
+                            </div>
+                        </div>
+                        <button type="button" id="send-test-btn" class="secondary-btn"
+                            style="width: 100%; margin-top: 0.5rem; border-color: var(--primary); color: var(--primary);">
+                            Send Test Invite
+                        </button>
+                        <span id="test-status" style="display: block; margin-top: 0.5rem; font-size: 0.8rem;"></span>
                     </div>
 
                     <form id="settings-form">
@@ -163,6 +193,48 @@
                     <div class="modal-actions">
                         <button type="button" id="cancel-modal-btn" class="secondary-btn">Cancel</button>
                         <button type="submit" class="primary-btn">Create Client</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <!-- Global Settings Modal -->
+        <div id="global-settings-modal" class="modal-overlay hidden">
+            <div class="modal" style="max-width: 600px;">
+                <div class="modal-header">
+                    <h2>Platform WhatsApp Settings</h2>
+                    <button id="close-global-modal-btn" class="close-btn">&times;</button>
+                </div>
+                <form id="global-settings-form">
+                    <p class="help-text" style="color: var(--primary); margin-bottom: 1.5rem;">These settings are shared
+                        across all clients.</p>
+
+                    <div class="form-group">
+                        <label for="whatsappAccessToken">WhatsApp Access Token</label>
+                        <input type="text" id="whatsappAccessToken" name="whatsappAccessToken" placeholder="EAAB...">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="whatsappPhoneNumberId">Phone Number ID</label>
+                            <input type="text" id="whatsappPhoneNumberId" name="whatsappPhoneNumberId"
+                                placeholder="1234...">
+                        </div>
+                        <div class="form-group">
+                            <label for="whatsappTemplateId">Template ID / Name</label>
+                            <input type="text" id="whatsappTemplateId" name="whatsappTemplateId"
+                                placeholder="review_invite">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="whatsappVerifyToken">Webhook Verify Token</label>
+                        <input type="text" id="whatsappVerifyToken" name="whatsappVerifyToken"
+                            placeholder="my_secure_token">
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="button" id="cancel-global-modal-btn" class="secondary-btn">Cancel</button>
+                        <button type="submit" class="primary-btn">Save Platform Settings</button>
                     </div>
                 </form>
             </div>

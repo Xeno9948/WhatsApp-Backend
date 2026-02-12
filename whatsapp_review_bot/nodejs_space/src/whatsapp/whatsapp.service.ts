@@ -62,20 +62,38 @@ export class WhatsAppService {
       }
 
       // 1. Check for Global Meta Cloud API Config (Env Vars)
-      const globalAccessToken = this.configService.get<string>('WHATSAPP_ACCESS_TOKEN');
-      const globalPhoneNumberId = this.configService.get<string>('WHATSAPP_PHONE_NUMBER_ID');
+      let accessToken = this.configService.get<string>('WHATSAPP_ACCESS_TOKEN');
+      let phoneNumberId = this.configService.get<string>('WHATSAPP_PHONE_NUMBER_ID');
 
-      let accessToken = globalAccessToken;
-      let phoneNumberId = globalPhoneNumberId;
+      // 2. Fallback to Global Meta Cloud API Config (Database)
+      if (!accessToken || !phoneNumberId) {
+        const dbConfigs = await this.prisma.globalConfig.findMany({
+          where: {
+            key: {
+              in: ['whatsappAccessToken', 'whatsappPhoneNumberId'],
+            },
+          },
+        });
 
-      // 2. Fallback to Client-Specific Config if Global is missing
+        const configs = dbConfigs.reduce((acc, c) => {
+          acc[c.key] = c.value;
+          return acc;
+        }, {} as Record<string, string>);
+
+        accessToken = accessToken || configs['whatsappAccessToken'];
+        phoneNumberId = phoneNumberId || configs['whatsappPhoneNumberId'];
+      }
+
+      // 3. Fallback to Client-Specific Config if Global is still missing
       if (!accessToken || !phoneNumberId) {
         const config = await this.prisma.clientWhatsappConfig.findUnique({
           where: { clientId },
         });
 
         if (!config || !config.isActive) {
-          throw new Error(`WhatsApp not configured for client ${clientId} and no global config found`);
+          throw new Error(
+            `WhatsApp not configured for client ${clientId} and no global config found`,
+          );
         }
 
         accessToken = this.crypto.decrypt(config.accessTokenEncrypted);
