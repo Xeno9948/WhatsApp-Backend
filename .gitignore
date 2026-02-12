@@ -24,3 +24,5 @@ logs/
 # Prisma
 /prisma/*.db
 /prisma/*.db-journal
+
+package-lock.json
